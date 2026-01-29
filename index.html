@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SISFO AKADEMIK - MA NURUL MUJAHIDAH</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --main: #27ae60;
+            --login-bg: #00c3ff;
+            --bg: #f0f2f5;
+            --radius: 12px;
+            --sidebar-w: 260px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body { 
+            margin: 0; 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background: var(--bg); 
+            overflow-x: hidden;
+            color: #333;
+        }
+
+        /* --- LOGIN PAGE --- */
+        #login-page {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, var(--login-bg), #0081a7);
+            display: flex; align-items: center; justify-content: center; z-index: 9999;
+            padding: 20px;
+        }
+        .login-card {
+            background: white; padding: 30px; border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2); width: 100%; max-width: 380px; text-align: center;
+        }
+        .login-card h1 { font-weight: 300; letter-spacing: 5px; color: #555; margin-bottom: 30px; }
+        .input-group {
+            background: #f8f9fa; border: 1px solid #ddd; border-radius: 10px;
+            display: flex; align-items: center; margin-bottom: 15px; padding: 12px;
+        }
+        .input-group i { color: #888; width: 25px; }
+        .input-group input { border: none; background: transparent; outline: none; width: 100%; font-size: 16px; }
+        .btn-login {
+            width: 100%; padding: 14px; background: var(--login-bg); border: none;
+            border-radius: 10px; color: white; font-weight: bold; font-size: 16px; cursor: pointer;
+        }
+
+        /* --- APP LAYOUT --- */
+        #main-app { display: none; }
+
+        /* Sidebar Mobile Responsive */
+        .sidebar {
+            position: fixed; left: -100%; top: 0; width: var(--sidebar-w); height: 100%;
+            background: #2c3e50; color: white; transition: 0.3s; z-index: 1000;
+        }
+        .sidebar.active { left: 0; }
+        .brand { background: var(--main); padding: 20px; text-align: center; font-weight: bold; font-size: 18px; }
+        .user-box { padding: 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .user-box img { width: 60px; border-radius: 50%; border: 2px solid white; }
+        
+        .menu-list a {
+            display: block; padding: 15px 20px; color: #bdc3c7; text-decoration: none;
+            border-left: 4px solid transparent; cursor: pointer;
+        }
+        .menu-list a.active { background: #1a252f; color: white; border-left-color: var(--main); }
+
+        /* Header & Content */
+        .main-container { margin-left: 0; transition: 0.3s; width: 100%; }
+        .header {
+            background: white; height: 60px; display: flex; align-items: center;
+            padding: 0 20px; position: sticky; top: 0; z-index: 999;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); justify-content: space-between;
+        }
+        .menu-btn { font-size: 20px; cursor: pointer; color: var(--main); }
+        
+        .content { padding: 15px; }
+
+        /* --- DASHBOARD ELEMENTS --- */
+        .grid-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 15px; }
+        .stat-card { padding: 15px; border-radius: var(--radius); color: white; text-align: center; }
+        .stat-card h2 { margin: 5px 0 0 0; font-size: 24px; }
+        
+        .card { background: white; padding: 15px; border-radius: var(--radius); margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        
+        /* Table Responsive */
+        .table-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th { background: #f8f9fa; padding: 12px; text-align: left; border-bottom: 2px solid var(--main); }
+        td { padding: 12px; border-bottom: 1px solid #eee; font-size: 13px; }
+
+        .btn { padding: 8px 12px; border-radius: 6px; border: none; color: white; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .btn-add { background: var(--main); width: 100%; margin-bottom: 10px; padding: 12px; }
+        .btn-edit { background: #f39c12; }
+        .btn-del { background: #e74c3c; }
+
+        /* Overlay */
+        .overlay { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.5); z-index: 999; 
+        }
+
+        /* Desktop Adjustments */
+        @media (min-width: 992px) {
+            .sidebar { left: 0; }
+            .main-container { margin-left: var(--sidebar-w); width: calc(100% - var(--sidebar-w)); }
+            .menu-btn { display: none; }
+            .grid-stats { grid-template-columns: repeat(6, 1fr); }
+        }
+
+        /* Popup Form */
+        .form-popup {
+            display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90%; max-width: 450px; background: white; z-index: 1001; padding: 20px;
+            border-radius: var(--radius); max-height: 90vh; overflow-y: auto;
+        }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-page">
+        <div class="login-card">
+            <div style="font-size: 50px; color: #5d6d7e; margin-bottom: 10px;"><i class="fa fa-user-circle"></i></div>
+            <h1>LOGIN</h1>
+            <div class="input-group">
+                <i class="fa fa-user"></i>
+                <input type="text" id="username" placeholder="Username" autocomplete="off">
+            </div>
+            <div class="input-group">
+                <i class="fa fa-lock"></i>
+                <input type="password" id="password" placeholder="Password">
+            </div>
+            <button class="btn-login" onclick="doLogin()">LOGIN</button>
+            <p style="margin-top: 15px; font-size: 12px; color: #777;">
+                Admin: admin/123 <br> Siswa: user/123
+            </p>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <div class="sidebar" id="sidebar">
+            <div class="brand">SISFO AKADEMIK</div>
+            <div class="user-box">
+                <img id="u-avatar" src="">
+                <div style="margin-top:10px"><b id="u-nama"></b><br><small id="u-role"></small></div>
+            </div>
+            <div class="menu-list" id="menu-items">
+                </div>
+        </div>
+
+        <div class="main-container">
+            <div class="header">
+                <i class="fa fa-bars menu-btn" onclick="toggleSidebar()"></i>
+                <b style="font-size: 14px; color: var(--main);" id="instansi-name"></b>
+                <i class="fa fa-bell" style="color: #888;"></i>
+            </div>
+
+            <div class="content" id="app-content">
+                </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="closeAll()"></div>
+    <div class="form-popup" id="form-popup">
+        <h3 id="form-title" style="margin-top:0">Form Data</h3>
+        <div id="form-fields"></div>
+        <button class="btn btn-add" onclick="saveData()">SIMPAN DATA</button>
+        <button class="btn btn-del" style="width:100%" onclick="closeAll()">BATAL</button>
+    </div>
+
+    <script>
+        /* ================= DATABASE & CONFIG ================= */
+        let config = JSON.parse(localStorage.getItem('sys_config')) || {
+            namaLembaga: "MA NURUL MUJAHIDAH NW",
+            warnaUtama: "#27ae60",
+            warnaLogin: "#00c3ff"
+        };
+
+        let db = JSON.parse(localStorage.getItem('sys_db')) || {
+            siswa: [{id:"001", nama:"Budi", jk: "Laki-laki", alamat: "Tanjung Selor"}],
+            guru: [{id:"G01", nama:"H. Ahmad", mapel: "Fisika"}],
+            administrasi: [{id:"T01", nama:"Budi", jenis:"SPP", total:"250000"}],
+            fasilitas: [{id:"F01", nama:"Lab Komputer", kondisi:"Baik"}],
+            mapel: [{id:"M01", nama:"Fisika", hari:"Senin"}],
+            pengumuman: [{id:"P01", judul:"Libur", isi:"Libur Hari Raya"}]
+        };
+
+        let userSession = null;
+        let currentFitur = 'dashboard';
+        let editIdx = -1;
+
+        /* ================= LOGIC LOGIN ================= */
+        function doLogin() {
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+
+            if (u === "admin" && p === "123") {
+                userSession = { nama: "Administrator", role: "admin" };
+            } else if (u === "user" && p === "123") {
+                userSession = { nama: "Siswa Tamu", role: "siswa" };
+            } else {
+                alert("Login Gagal!"); return;
+            }
+
+            document.getElementById('login-page').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            initApp();
+        }
+
+        function initApp() {
+            document.getElementById('instansi-name').innerText = config.namaLembaga;
+            document.getElementById('u-nama').innerText = userSession.nama;
+            document.getElementById('u-role').innerText = userSession.role.toUpperCase();
+            document.getElementById('u-avatar').src = `https://ui-avatars.com/api/?name=${userSession.nama}&background=random`;
+            document.documentElement.style.setProperty('--main', config.warnaUtama);
+            renderMenu();
+            renderDashboard();
+        }
+
+        /* ================= NAVIGATION ================= */
+        function renderMenu() {
+            const menus = [
+                { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+                { id: 'siswa', label: 'Siswa', icon: 'users' },
+                { id: 'guru', label: 'Guru', icon: 'user-tie' },
+                { id: 'administrasi', label: 'Keuangan', icon: 'wallet' },
+                { id: 'mapel', label: 'Jadwal', icon: 'calendar-alt' },
+                { id: 'pengumuman', label: 'Info', icon: 'bullhorn' }
+            ];
+
+            let html = menus.map(m => `
+                <a onclick="goTo('${m.id}')" class="${currentFitur === m.id ? 'active' : ''}">
+                    <i class="fa fa-${m.icon}"></i> &nbsp; ${m.label}
+                </a>
+            `).join('');
+
+            if(userSession.role === 'admin') {
+                html += `<a onclick="renderSettings()"><i class="fa fa-cog"></i> &nbsp; Pengaturan</a>`;
+            }
+            
+            html += `<a onclick="location.reload()" style="color:#e74c3c"><i class="fa fa-power-off"></i> &nbsp; Logout</a>`;
+            document.getElementById('menu-items').innerHTML = html;
+        }
+
+        function goTo(id) {
+            currentFitur = id;
+            renderMenu();
+            if(window.innerWidth < 992) toggleSidebar();
+            if(id === 'dashboard') renderDashboard();
+            else renderPage(id);
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('overlay').style.display = 
+                document.getElementById('sidebar').classList.contains('active') ? 'block' : 'none';
+        }
+
+        /* ================= PAGES ================= */
+        function renderDashboard() {
+            const keys = ['siswa', 'guru', 'administrasi', 'mapel', 'fasilitas', 'pengumuman'];
+            const colors = ['#1abc9c','#3498db','#f1c40f','#9b59b6','#e67e22','#e74c3c'];
+            
+            let html = `<div class="grid-stats">`;
+            keys.forEach((k, i) => {
+                html += `<div class="stat-card" style="background:${colors[i]}">
+                            <small>${k.toUpperCase()}</small><h2>${db[k] ? db[k].length : 0}</h2>
+                         </div>`;
+            });
+            html += `</div>
+                    <div class="card"><h3>Statistik Data</h3><canvas id="myChart"></canvas></div>
+                    <div class="card"><h3>Pengumuman Terbaru</h3><p>${db.pengumuman[0].isi}</p></div>`;
+            
+            document.getElementById('app-content').innerHTML = html;
+            
+            new Chart(document.getElementById('myChart'), {
+                type: 'bar',
+                data: {
+                    labels: keys,
+                    datasets: [{ label: 'Jumlah', data: keys.map(k => db[k].length), backgroundColor: colors }]
+                },
+                options: { responsive: true }
+            });
+        }
+
+        function renderPage(fitur) {
+            const data = db[fitur] || [];
+            const fields = Object.keys(data[0] || {});
+            
+            let html = `
+                <div style="display:flex; justify-content:space-between; align-items:center">
+                    <h3>Data ${fitur}</h3>
+                </div>
+                ${userSession.role === 'admin' ? `<button class="btn btn-add" onclick="openForm('${fitur}')">+ Tambah Data</button>` : ''}
+                <div class="card">
+                    <div class="table-container">
+                        <table>
+                            <thead><tr>${fields.map(f => `<th>${f.toUpperCase()}</th>`).join('')} <th>AKSI</th></tr></thead>
+                            <tbody>
+                                ${data.map((item, idx) => `
+                                    <tr>
+                                        ${fields.map(f => `<td>${item[f]}</td>`).join('')}
+                                        <td>
+                                            ${userSession.role === 'admin' ? `
+                                                <button class="btn btn-edit" onclick="editData('${fitur}', ${idx})"><i class="fa fa-edit"></i></button>
+                                                <button class="btn btn-del" onclick="delData('${fitur}', ${idx})"><i class="fa fa-trash"></i></button>
+                                            ` : '<i class="fa fa-lock"></i>'}
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+            document.getElementById('app-content').innerHTML = html;
+        }
+
+        /* ================= CRUD ACTIONS ================= */
+        function openForm(fitur) {
+            editIdx = -1;
+            const fields = Object.keys(db[fitur][0]);
+            document.getElementById('form-title').innerText = "Input " + fitur;
+            document.getElementById('form-fields').innerHTML = fields.map(f => `
+                <div class="form-group">
+                    <label>${f.toUpperCase()}</label>
+                    <input type="text" id="inp-${f}" placeholder="Isi ${f}...">
+                </div>
+            `).join('');
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('form-popup').style.display = 'block';
+        }
+
+        function editData(fitur, idx) {
+            openForm(fitur);
+            editIdx = idx;
+            const item = db[fitur][idx];
+            Object.keys(item).forEach(k => {
+                document.getElementById('inp-' + k).value = item[k];
+            });
+        }
+
+        function saveData() {
+            const fields = Object.keys(db[currentFitur][0]);
+            let obj = {};
+            fields.forEach(f => obj[f] = document.getElementById('inp-' + f).value);
+
+            if(editIdx === -1) db[currentFitur].push(obj);
+            else db[currentFitur][editIdx] = obj;
+
+            localStorage.setItem('sys_db', JSON.stringify(db));
+            closeAll();
+            renderPage(currentFitur);
+        }
+
+        function delData(fitur, idx) {
+            if(confirm('Hapus data?')) {
+                db[fitur].splice(idx, 1);
+                localStorage.setItem('sys_db', JSON.stringify(db));
+                renderPage(fitur);
+            }
+        }
+
+        function renderSettings() {
+            document.getElementById('app-content').innerHTML = `
+                <div class="card">
+                    <h3>Pengaturan Instansi</h3>
+                    <div class="form-group"><label>Nama Sekolah</label><input id="s-nama" value="${config.namaLembaga}"></div>
+                    <div class="form-group"><label>Warna Tema</label><input type="color" id="s-warna" value="${config.warnaUtama}"></div>
+                    <button class="btn btn-add" onclick="saveSettings()">SIMPAN</button>
+                </div>
+            `;
+        }
+
+        function saveSettings() {
+            config.namaLembaga = document.getElementById('s-nama').value;
+            config.warnaUtama = document.getElementById('s-warna').value;
+            localStorage.setItem('sys_config', JSON.stringify(config));
+            alert('Tersimpan! Memuat ulang...');
+            location.reload();
+        }
+
+        function closeAll() {
+            document.getElementById('overlay').style.display = 'none';
+            document.getElementById('form-popup').style.display = 'none';
+            document.getElementById('sidebar').classList.remove('active');
+        }
+    </script>
+</body>
+</html>
